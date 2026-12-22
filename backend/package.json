@@ -1,0 +1,27 @@
+{
+  "name": "backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.10",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/connect-pg-simple": "*",
+    "@types/express": "^5",
+    "@types/express-session": "*",
+    "@types/multer": "*",
+    "@types/pg": "*"
+  }
+}

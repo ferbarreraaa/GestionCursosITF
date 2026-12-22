@@ -1,0 +1,19 @@
+{
+  "name": "gestion-cursos-itf",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "workspaces": ["frontend", "backend", "db"],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "node backend/src/servidor.ts",
+    "db:up": "docker compose up -d --wait",
+    "db:migrar": "node --env-file-if-exists=.env db/migrar.ts",
+    "db:semilla": "node --env-file-if-exists=.env db/semilla.ts",
+    "admin:crear": "node --env-file-if-exists=.env db/crear-admin.ts",
+    "tipos": "tsc -p backend --noEmit && tsc -p frontend --noEmit",
+    "test": "node --test \"backend/test/*.test.ts\" frontend/lista.test.ts frontend/temario.test.ts"
+  },
+  "devDependencies": { "concurrently": "^9.2.0", "typescript": "^7.1.2", "@types/node": "^24.0.0" }
+}

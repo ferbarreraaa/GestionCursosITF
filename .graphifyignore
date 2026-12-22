@@ -1,0 +1,9 @@
+node_modules/
+dist/
+archivos/
+.env
+.env.*
+demo/
+graphify-out/
+.claude/
+package-lock.json

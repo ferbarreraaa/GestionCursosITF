@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gestión de cursos ITF</title>
+<meta name="claude:search" content="Demo navegable de un sistema web de gestión de cursos con horas acreditables, en español. Permite inscribirse con comprobante de transferencia, validar pagos, subir material y grabaciones, importar la asistencia de Google Meet, resumir horas y emitir certificados verificables. Vistas de público, administrador, encargado, expositor y participante. También: LMS, plataforma de capacitación.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --canvas:#f5f5f5;--paper:#fff;--alt:#fafafa;--ink:#0a0a0a;--soft:#171717;--gray:#737373;--line:#e5e5e5;--ember:#e7000b;
+  --r-card:24px;--r-ctl:18px;--r-nest:10px;
+  --shadow:0 0 0 1px rgba(23,23,23,.05),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 14px/1.43 Geist,Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;font-feature-settings:"ss01","cv11";overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:18px;line-height:1.56;font-weight:600;letter-spacing:-.01em}
+h3{font-size:14px;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.mute{color:var(--gray)}.red{color:var(--ember)}
+.row{display:flex;align-items:center;gap:8px}.wrap{flex-wrap:wrap}.sp{justify-content:space-between}
+.grow{flex:1}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+
+/* estructura */
+#app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+aside{background:var(--alt);padding:20px 12px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:16px;font-weight:600;letter-spacing:-.02em}
+.brand i{width:28px;height:28px;border-radius:10px;background:var(--ink);color:#fafafa;display:grid;place-items:center}
+nav{display:grid;gap:4px}
+nav a{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:var(--r-ctl);color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+nav a:hover{background:var(--canvas)}
+nav a[aria-current]{background:var(--line)}
+nav a b{margin-left:auto}
+.me{margin-top:auto;padding:0 4px;display:flex;align-items:center;gap:8px}
+main{max-width:1280px;width:100%;margin:0 auto;padding:16px 32px 48px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:32px}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--gray)}
+.crumb a{color:var(--gray);text-decoration:none}.crumb a:hover{color:var(--ink)}
+.crumb span{color:var(--ink)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.head p{color:var(--gray);margin-top:4px;max-width:64ch}
+
+/* controles */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:var(--r-ctl);font-weight:500;white-space:nowrap;background:var(--ink);color:#fafafa;text-decoration:none}
+.btn:hover{background:#262626}
+.btn.g{background:var(--canvas);color:var(--ink)}.btn.g:hover{background:var(--line)}
+.btn.o{background:var(--paper);color:var(--ink);border:1px solid var(--line)}.btn.o:hover{background:var(--canvas)}
+.btn.d{background:transparent;color:var(--ember);padding:0 10px}.btn.d:hover{background:var(--canvas)}
+.btn.sq{width:36px;padding:0}
+.badge{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-ctl);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.badge.s{background:var(--soft);color:#fafafa}.badge.f{background:var(--canvas);color:var(--soft);border-color:var(--canvas)}.badge.o{border-color:var(--line)}
+.badge svg{width:12px;height:12px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:22px;background:var(--line);overflow-x:auto;scrollbar-width:none}
+.seg button{height:28px;padding:0 12px;border:0;border-radius:var(--r-ctl);background:transparent;font-weight:500;color:#525252;white-space:nowrap;flex:none}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.field{display:grid;gap:6px}.field>span{font-weight:500}
+input,select,textarea{width:100%;background:var(--canvas);border:1px solid transparent;border-radius:var(--r-ctl);padding:8px 12px;min-height:38px}
+textarea{resize:vertical;min-height:84px;display:block}
+input::placeholder,textarea::placeholder{color:var(--gray)}
+select{appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23737373' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.search{position:relative;flex:1 1 220px;max-width:340px}
+.search input{background:var(--paper);border-color:var(--line);padding-left:36px}
+.search svg{position:absolute;left:12px;top:11px;color:var(--gray)}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+
+/* tarjetas */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:20px}
+.card.flush{padding:0;overflow:hidden}
+.card>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-bottom:32px}
+.stats dt{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--gray)}
+.stats dd{margin:0}
+.stats .v{font-size:48px;line-height:1.1;font-weight:600;letter-spacing:-.05em;margin:4px 0}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.stackv{display:grid;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.course{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:inherit;min-height:212px}
+.course:hover{border-color:#d4d4d4}
+.course h2{line-height:1.3;font-size:18px}
+.course footer{margin-top:auto;display:grid;gap:8px}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.li{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line);width:100%;text-align:left}
+button.li,a.li{background:none;border-width:1px 0 0;border-style:solid;border-color:var(--line);color:inherit;text-decoration:none}
+button.li:hover,a.li:hover{background:var(--alt)}
+button.li[aria-current]{background:var(--canvas)}
+.ft{width:36px;height:36px;border-radius:var(--r-nest);background:var(--canvas);display:grid;place-items:center;flex:none}
+.av{width:32px;height:32px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px;font-weight:500;flex:none}
+.day{width:44px;text-align:center;flex:none;line-height:1.2}.day b{display:block;font-size:18px;font-weight:600}
+.empty{padding:40px 20px;text-align:center;color:var(--gray);border-top:1px solid var(--line)}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 20px;border-top:1px solid var(--line)}
+.hb .prog{grid-column:1/-1}
+
+/* revisión */
+.review{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+.pv{background:var(--canvas);border-radius:var(--r-nest);padding:24px;display:grid;place-items:center;min-height:300px}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;width:100%;padding:28px;display:grid;gap:10px;align-content:start}
+.sheet.pdf{max-width:320px;aspect-ratio:1/1.3}
+.sheet.pptx{max-width:520px;aspect-ratio:16/9;align-content:center;padding:32px}
+.sheet.mp4{max-width:520px;aspect-ratio:16/9;background:var(--soft);color:#fafafa;place-content:center;justify-items:center;text-align:center}
+.sheet.xlsx{max-width:520px;padding:0;overflow:hidden;gap:0}
+.sheet strong{font-size:18px;line-height:1.25;letter-spacing:-.02em}
+.sheet li{display:flex;gap:8px}.sheet li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--ink);margin-top:8px;flex:none}
+.sheet u{display:block;height:6px;border-radius:6px;background:var(--line)}
+.sheet table{font-size:13px}.sheet td{padding:7px 10px;border:1px solid var(--line)}.sheet tr:first-child td{background:var(--alt);font-weight:500}
+.pv img{max-width:100%;max-height:420px;border-radius:6px}
+.hist{display:grid;gap:12px}.hist li{display:flex;gap:10px}
+.say{background:var(--canvas);border-radius:var(--r-nest);padding:8px 12px;margin-top:4px}
+
+/* tabla */
+table{width:100%;border-collapse:collapse}
+#urows th{font-weight:500;color:var(--gray);text-align:left}
+#urows th,#urows td{padding:10px 20px;border-top:1px solid var(--line)}
+#urows select{min-height:36px;padding-block:6px;width:148px}
+#urows td:last-child{text-align:right}
+
+/* check */
+.chk{width:20px;height:20px;min-height:0;padding:0;appearance:none;border:1px solid #a3a3a3;border-radius:6px;background:#fff;flex:none;cursor:pointer}
+.chk:checked{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 9.5 3 3 6-7'/%3E%3C/svg%3E");border-color:var(--ink)}
+
+/* asistencia, datos y certificado */
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}.kv span{color:var(--gray)}.kv b{font-weight:500;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+.att th,.att td{padding:10px 16px;text-align:left;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.att th{border-top:0;font-weight:500;white-space:normal}.att td{vertical-align:middle}.att th:first-child,.att td:first-child{padding-left:20px}
+.att th .num{white-space:nowrap}
+.btn.xs{height:28px;padding:0 10px;margin-top:8px}
+.cell{border:0;background:transparent;border-radius:var(--r-ctl);padding:4px 8px;margin-left:-8px}button.cell:hover{background:var(--canvas)}
+.cell.no{color:var(--gray);text-decoration:line-through}
+.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.cert{background:#fff;border:1px solid var(--line);border-radius:6px;width:100%;max-width:560px;min-height:330px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.cert .brand{padding:0}.cert strong{display:block;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.025em;margin:2px 0 8px}.cert b{font-weight:500}
+/* diálogo y aviso */
+dialog{border:1px solid var(--line);border-radius:var(--r-card);padding:24px;width:min(480px,calc(100vw - 32px));box-shadow:var(--shadow);color:inherit}
+dialog::backdrop{background:rgba(10,10,10,.4)}
+dialog form{display:grid;gap:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.drop{border:1px dashed #a3a3a3;border-radius:var(--r-ctl);padding:20px;text-align:center;display:grid;gap:4px;justify-items:center;cursor:pointer;position:relative}
+.drop.on{background:var(--canvas);border-color:var(--ink)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.drop:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--soft);color:#fafafa;border-radius:var(--r-ctl);padding:8px 16px;font-weight:500;max-width:calc(100vw - 32px);z-index:9}
+#login{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+#login>div{width:min(400px,100%);display:grid;gap:24px}
+#login form{display:grid;gap:16px}
+.note{color:var(--gray);margin-top:32px}
+
+@media(max-width:1080px){.review{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.two,.rev{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){
+  #app{grid-template-columns:minmax(0,1fr);align-content:start}
+  aside{position:static;height:auto;padding:12px 16px;display:grid;grid-template-columns:1fr auto;gap:12px}
+  .me{margin:0;grid-area:1/2}.me .grow{display:none}
+  nav a{flex:none}nav{grid-area:2/1/3/3;display:flex;overflow-x:auto;scrollbar-width:none;padding:2px}
+  nav a b{margin-left:4px}
+  main{padding:16px 16px 40px}.bar{margin-bottom:24px}
+}
+@media(max-width:700px){
+  .review{grid-template-columns:minmax(0,1fr)}
+  .bar .mute{display:none}.bar .seg button{padding:0 11px}
+  .stats{grid-template-columns:1fr 1fr}.stats .v{font-size:36px}
+  input,select,textarea{font-size:16px}
+  .btn,nav a,.seg button{height:44px}.btn.sq{width:44px}
+  .search svg{top:13px}.search{max-width:none}
+  .pv{padding:12px;min-height:0}.sheet{padding:20px}
+  .pair{grid-template-columns:minmax(0,1fr)}.btn.xs{height:36px}
+}
+.utab{container-type:inline-size}
+@container(max-width:810px){
+  #urows thead{display:none}
+  #urows tr{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 20px;border-top:1px solid var(--line);align-items:center}
+  #urows td{padding:0;border:0}#urows td:first-child{grid-column:1/-1}
+  #urows td.nc{color:var(--gray)}
+}
+@media(prefers-reduced-motion:no-preference){.btn,nav a,.seg button,.course{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <aside>
+    <div class="brand"><i id="logo"></i>Cursos ITF</div>
+    <nav id="nav" aria-label="Principal"></nav>
+    <div class="me" id="me"></div>
+  </aside>
+  <main>
+    <div class="bar">
+      <div class="crumb" id="crumb"></div>
+      <div class="row"><span class="mute">Ver como</span><div class="seg" id="roles" role="group" aria-label="Ver la demo como"></div></div>
+    </div>
+    <div id="view"></div>
+    <p class="note">Demo con datos de ejemplo. Los cambios se pierden al recargar la página.</p>
+  </main>
+</div>
+<div id="login" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  book:'<path d="M12 7v14M3 18V4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v14h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  award:'<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>',
+  users:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/>',
+  up:'<path d="M12 15V3M7 8l5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  right:'<path d="m9 18 6-6-6-6"/>',tick:'<path d="M20 6 9 17l-5-5"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/>',
+  pdf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>',
+  pptx:'<path d="M2 3h20M4 3v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3M12 16v3M8 22l4-3 4 3"/>',
+  mp4:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+  xlsx:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M10 3v18"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.pdf}</svg>`;
+const ROLE={admin:'Administrador',encargado:'Encargado de material',expositor:'Expositor',participante:'Participante'};
+const VER={publico:'Público',admin:'Administrador',encargado:'Encargado',expositor:'Expositor',participante:'Participante'};
+const DEMO={admin:1,encargado:2,expositor:3,participante:6};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fecha=s=>{const[y,m,d]=s.split('-');return `${+d} ${MES[m-1]} ${y}`};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hoy=()=>iso(new Date());
+const usd=n=>'$'+n.toFixed(2);
+const hrs=n=>`${+n.toFixed(2)} h`;
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+
+/* ---------- datos de ejemplo ---------- */
+function seed(){
+  const names=['Lucía Herrera','Karla Menjívar','Valeria Rojas','Martín Quispe','Diego Salas','Camila Torres','Andrés Vega','Paula Medina','Jorge Castillo','Sofía Paredes','Renato Flores','Daniela Cruz','Hugo Campos','Mariana León','Iván Ríos','Elena Navarro','Tomás Aguilar','Rosa Delgado','Bruno Silva','Carla Núñez'];
+  const users=names.map((n,i)=>({id:i+1,name:n,mail:norm(n).split(' ').join('.')+'@ejemplo.com',role:i===0?'admin':i===1?'encargado':i<5?'expositor':'participante',on:true}));
+  let sid=0;const s=(d,a,b,t)=>({id:++sid,d,a,b,t,rep:false,att:{},rec:null});
+  const courses=[
+    {id:1,t:'NIIF para PYMES: actualización',cat:'Contabilidad',ex:3,st:'Publicado',cupo:20,price:75,min:80,mode:'completa',ses:[s('2026-12-07','18:00','20:00','Cambios principales'),s('2026-12-09','18:00','20:00','Ingresos y arrendamientos'),s('2026-12-14','18:00','20:00','Instrumentos financieros'),s('2026-12-16','18:00','20:00','Casos prácticos')]},
+    {id:2,t:'Normas Internacionales de Auditoría',cat:'Auditoría',ex:4,st:'Publicado',cupo:18,price:110,min:80,mode:'completa',ses:[s('2026-12-15','18:00','21:00','Planeación y riesgos'),s('2026-12-17','18:00','21:00','Evidencia de auditoría'),s('2026-12-22','18:00','21:00','Muestreo'),s('2027-01-05','18:00','21:00','Informe del auditor')]},
+    {id:3,t:'Cierre fiscal y declaración de renta',cat:'Impuestos',ex:3,st:'Publicado',cupo:25,price:75,min:80,mode:'completa',ses:[s('2027-01-11','18:00','20:00','Conciliación fiscal'),s('2027-01-13','18:00','20:00','Gastos deducibles'),s('2027-01-18','18:00','20:00','Declaración paso a paso')]},
+    {id:4,t:'Prevención de lavado de dinero',cat:'Cumplimiento',ex:5,st:'Publicado',cupo:30,price:50,min:80,mode:'completa',ses:[s('2027-01-23','08:00','12:00','Marco legal y señales de alerta')]},
+    {id:5,t:'Excel para auditoría',cat:'Herramientas',ex:5,st:'Borrador',cupo:20,price:60,min:80,mode:'completa',ses:[s('2027-02-06','08:00','12:00','Pruebas analíticas')]}
+  ];
+  const en={1:[6,7,8,9,10,11,12,13,14,15,16,17],2:[6,9,10,12,13,14,16,18,19,20],3:[7,8,11,20]};
+  let aid=0;const apps=[];
+  const app=(c,n,mail,st,d,x={})=>apps.push({id:++aid,c,name:n,mail,tel:'7000-'+String(1000+aid*37).slice(0,4),st,d,amt:courses[c-1].price,ref:'',file:'',fac:'',note:'',...x});
+  for(const c in en)en[c].forEach((u,i)=>app(+c,users[u-1].name,users[u-1].mail,'inscrito',c<3?'2026-12-0'+(1+i%4):'2026-12-18',{uid:u,ref:'TR-'+(48000+c*300+u*11),file:'comprobante.jpg',fac:c<3&&i<9?'F-'+String(c*100+i).padStart(5,'0'):''}));
+  app(3,'Gabriela Solís','gabriela.solis@ejemplo.com','pago','2026-12-21',{ref:'TR-50218',file:'transferencia-gsolis.jpg'});
+  app(4,'Ernesto Pineda','ernesto.pineda@ejemplo.com','pago','2026-12-21',{ref:'TR-50231',file:'comprobante-dic.pdf',amt:40});
+  app(3,'Sofía Paredes','sofia.paredes@ejemplo.com','pago','2026-12-20',{ref:'TR-50177',file:'pago-renta.jpg'});
+  app(4,'Mónica Barrera','monica.barrera@ejemplo.com','info','2026-12-21');
+  app(3,'Luis Zelaya','luis.zelaya@ejemplo.com','info','2026-12-19');
+  const fill=(c,k)=>{const x=courses[c-1].ses[k],m=mins(x);x.rep=true;for(const u of en[c]){const f=(u*13+x.id*7)%17;x.att[u]=Math.round(m*(f===0?0:f===1?.45:f===2?.7:.86+(f%8)*.02))}};
+  [0,1,2,3].forEach(k=>fill(1,k));fill(2,0);
+  courses[0].ses[0].rec={f:'niif-sesion-1.mp4',gb:3.8};courses[0].ses[1].rec={f:'niif-sesion-2.mp4',gb:4.1};courses[0].ses[2].rec={f:'Enlace de Google Drive',gb:3.6,url:'https://drive.google.com/'};courses[1].ses[0].rec={f:'nia-sesion-1.mp4',gb:5.7};
+  const M=(id,c,s,t,f,mb,by,d)=>({id,c,s,t,f,mb,by,d});
+  const mats=[M(1,1,1,'Presentación: cambios principales','niif-cambios.pptx',6.4,3,'2026-12-05'),M(2,1,1,'Cuadro comparativo de versiones','comparativo.pdf',1.8,2,'2026-12-06'),M(3,1,2,'Ejercicio de arrendamientos','arrendamientos.xlsx',.6,3,'2026-12-08'),M(4,1,3,'Guía de instrumentos financieros','instrumentos.pdf',2.3,2,'2026-12-12'),M(5,1,4,'Casos prácticos resueltos','casos.pdf',3.1,3,'2026-12-16'),M(6,2,5,'Presentación: planeación','nia-planeacion.pptx',8.2,4,'2026-12-14'),M(7,2,6,'Papeles de trabajo modelo','papeles-trabajo.xlsx',1.1,2,'2026-12-16')];
+  return{v:2,role:'admin',in:true,users,courses,apps,mats,certs:[],nid:100,sel:0,af:'pago',uf:'todos',cf:'Todos',tab:'sesiones',cc:1,yr:'2026',uq:'',cq:'',sent:null,ver:''};
+}
+const mins=s=>{const f=x=>{const[h,m]=x.split(':');return h*60+ +m};return f(s.b)-f(s.a)};
+let S=seed(),pickF=null,imp=null;
+
+/* ---------- consultas ---------- */
+const me=()=>DEMO[S.role],user=id=>S.users.find(u=>u.id===id),course=id=>S.courses.find(c=>c.id===id),app_=id=>S.apps.find(a=>a.id===id);
+const ini=n=>n.split(' ').slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+const av=n=>`<span class="av" aria-hidden="true">${esc(ini(n))}</span>`;
+const ext=f=>{const e=f.split('.').pop().toLowerCase();return /^(mp4|webm|mov|mkv)$/.test(e)?'mp4':/^(xls|csv)/.test(e)?'xlsx':/^ppt/.test(e)?'pptx':'pdf'};
+const enr=c=>S.apps.filter(a=>a.c===c.id&&a.st==='inscrito').map(a=>a.uid);
+const total=c=>c.ses.reduce((t,s)=>t+mins(s)/60,0);
+const cred=(c,s,u)=>{const m=s.att[u]||0,d=mins(s);if(!s.rep||m/d*100<c.min)return 0;return c.mode==='completa'?d/60:Math.floor(Math.min(m,d)/15)/4};
+const got=(c,u,y)=>c.ses.reduce((t,s)=>t+(y&&s.d.slice(0,4)!==y?0:cred(c,s,u)),0);
+const closed=c=>c.ses.length>0&&c.ses.every(s=>s.rep);
+const mine=()=>S.courses.filter(c=>S.role==='admin'||S.role==='encargado'||(S.role==='expositor'?c.ex===me():S.role==='publico'?c.st==='Publicado':enr(c).includes(me())));
+const noAtt=()=>S.courses.flatMap(c=>c.ses.filter(s=>s.d<hoy()&&!s.rep).map(s=>({c,s})));
+const size=m=>m<1?Math.max(1,Math.round(m*1000))+' KB':m>=1000?(m/1000).toFixed(1)+' GB':(m>=100?Math.round(m):m.toFixed(1))+' MB';
+const seg=(k,opts,cur,label)=>`<div class="seg" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button data-a="seg" data-k="${k}" data-id="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${esc(t)}</button>`).join('')}</div>`;
+const bar=p=>`<div class="prog"><i style="width:${Math.min(100,p)}%"></i></div>`;
+const opt=(l,v)=>l.map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
+const head=(t,p='',b='')=>`<div class="head"><div><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div>${b}</div>`;
+const next=c=>c.ses.map(s=>s.d).filter(d=>d>=hoy()).sort()[0];
+const stB=a=>({info:'<span class="badge o">Pidió información</span>',pago:'<span class="badge s">Por validar</span>',inscrito:`<span class="badge f">${ic('tick')}Inscrito</span>`,rechazado:'<span class="badge o">Rechazado</span>'}[a.st]);
+
+/* ---------- vistas públicas ---------- */
+function vInicio(){return head('Cursos con horas acreditables','Elige un curso para ver el horario, la inversión y cómo inscribirte.')+`<div class="grid">${mine().filter(c=>next(c)).map(c=>`<a class="card course" href="#info-${c.id}"><div class="row sp"><span class="badge f">${esc(c.cat)}</span><span class="badge s">${hrs(total(c))} acreditables</span></div><div><h2>${esc(c.t)}</h2><p class="mute">${esc(user(c.ex).name)}</p></div><footer><div class="row sp"><span class="mute">Próxima sesión: ${fecha(next(c))}</span><span class="num" style="font-weight:600">${usd(c.price)}</span></div></footer></a>`).join('')}</div>`}
+function vInfo(c){
+  const ok=S.sent&&app_(S.sent)?.c===c.id&&app_(S.sent);
+  return head(esc(c.t),`${esc(user(c.ex).name)}. ${hrs(total(c))} acreditables.`)+`<div class="two rev"><div class="stackv"><section class="card flush"><header><h2>Horario</h2></header>${c.ses.map(sesDay).join('')}</section>
+  <section class="card stackv"><h2>Datos para la transferencia</h2><div class="kv"><span>Monto</span><b class="num">${usd(c.price)}</b><span>Banco</span><b>Banco de ejemplo</b><span>Cuenta</span><b class="num">000-000000-00</b><span>A nombre de</span><b>ITF</b></div></section></div>
+  <section class="card">${ok?`<div class="stackv"><span class="ft">${ic('tick')}</span><h2>${ok.st==='info'?'Recibimos tu consulta':'Recibimos tu comprobante'}</h2><p>${ok.st==='info'?'Te enviaremos la información del curso a tu correo.':'Revisaremos la transferencia. Cuando se confirme, quedarás inscrito y recibirás tu acceso por correo. La factura electrónica llega aparte.'}</p><div><button class="btn g" data-a="again">Enviar otra solicitud</button></div></div>`
+  :`<form id="fApply" class="stackv" data-id="${c.id}"><h2>Inscripción</h2><label class="field"><span>¿Qué necesitas?</span><select id="ak"><option value="pago">Inscribirme, ya hice la transferencia</option><option value="info">Solo quiero información</option></select></label>
+  <label class="field"><span>Nombre completo, como irá en el certificado</span><input id="an" required maxlength="80" autocomplete="name"></label><div class="pair"><label class="field"><span>Correo</span><input id="ae" type="email" required autocomplete="email"></label><label class="field"><span>Teléfono</span><input id="ap" type="tel" required autocomplete="tel"></label></div>
+  <p class="mute">Usa el mismo correo con el que entras a Google Meet. Con él se registra tu asistencia.</p>
+  <div id="paybox" class="stackv"><label class="field"><span>Referencia de la transferencia</span><input id="ar" maxlength="40"></label>${drop('image/*,.pdf','JPG, PNG o PDF')}</div><p id="uperr" class="red" role="alert" hidden></p><button class="btn">Enviar</button></form>`}</section></div>`;
+}
+function vVerificar(){
+  const q=S.ver.trim().toUpperCase(),k=q&&S.certs.find(x=>x.code===q);
+  return head('Verificar un certificado','Escribe el código que aparece al pie del certificado.')+`<section class="card" style="max-width:520px"><form id="fVer" class="stackv"><label class="field"><span>Código</span><input id="vc" required placeholder="ITF-2026-0001" value="${esc(S.ver)}"></label><div><button class="btn">Verificar</button></div>${q?k?`<div class="say"><b>Certificado válido</b><br>${esc(k.name)}, ${esc(k.t)}, ${hrs(k.h)} acreditables. Emitido el ${fecha(k.d)}.</div>`:'<p class="red">No existe un certificado con ese código.</p>':''}</form></section>`;
+}
+
+/* ---------- administración ---------- */
+const sesDay=s=>`<div class="li"><span class="day num"><b>${+s.d.slice(8)}</b><span class="mute">${MES[+s.d.slice(5,7)-1]}</span></span><span class="grow"><h3>${esc(s.t)}</h3><span class="mute num">${s.a} a ${s.b}</span></span><span class="num">${hrs(mins(s)/60)}</span></div>`;
+function vResumen(){
+  const pago=S.apps.filter(a=>a.st==='pago'),fac=S.apps.filter(a=>a.st==='inscrito'&&!a.fac),na=noAtt(),ins=S.apps.filter(a=>a.st==='inscrito').length;
+  const st=[['Pagos por validar',pago.length,`${S.apps.filter(a=>a.st==='info').length} pidieron información`],['Facturas pendientes',fac.length,usd(fac.reduce((t,a)=>t+a.amt,0))+' por facturar'],['Asistencias sin importar',na.length,'de sesiones ya impartidas'],['Inscripciones',ins,`en ${S.courses.filter(c=>c.st==='Publicado').length} cursos publicados`]];
+  const up=S.courses.filter(c=>c.st==='Publicado').flatMap(c=>c.ses.filter(s=>s.d>=hoy()).map(s=>({c,s}))).sort((x,y)=>x.s.d<y.s.d?-1:1).slice(0,5);
+  return head('Resumen','',`<button class="btn" data-a="newCourse">${ic('plus')}Nuevo curso</button>`)+`<dl class="stats">${st.map(([l,v,s])=>`<div><dt>${l}</dt><dd><div class="v num">${v}</div><span class="mute">${s}</span></dd></div>`).join('')}</dl>
+  <div class="two"><div class="stackv"><section class="card flush"><header><h2>Pagos por validar</h2><a class="btn g" href="#inscripciones">Ver todo</a></header>${pago.map(a=>`<button class="li" data-a="openApp" data-id="${a.id}">${av(a.name)}<span class="grow"><h3>${esc(a.name)}</h3><span class="mute">${esc(course(a.c).t)}</span></span><span class="num">${usd(a.amt)}</span></button>`).join('')||'<p class="empty">No hay pagos por validar.</p>'}</section>
+  <section class="card flush"><header><h2>Asistencias sin importar</h2></header>${na.map(({c,s})=>`<div class="li act"><span class="ft">${ic('clock')}</span><span class="grow"><h3>${esc(s.t)}</h3><span class="mute">${esc(c.t)}, ${fecha(s.d)}</span></span><button class="btn g" data-a="import" data-c="${c.id}" data-id="${s.id}">Importar de Meet</button></div>`).join('')||'<p class="empty">Todas las sesiones impartidas tienen su asistencia.</p>'}</section></div>
+  <section class="card flush"><header><h2>Próximas sesiones</h2></header>${up.map(({c,s})=>`<a class="li" href="#curso-${c.id}"><span class="day num"><b>${+s.d.slice(8)}</b><span class="mute">${MES[+s.d.slice(5,7)-1]}</span></span><span class="grow"><h3>${esc(c.t)}</h3><span class="mute">${esc(s.t)}, <span class="num">${s.a}</span></span></span></a>`).join('')||'<p class="empty">No hay sesiones programadas.</p>'}</section></div>`;
+}
+function vInscripciones(){
+  const n=k=>S.apps.filter(a=>a.st===k).length,fp=S.apps.filter(a=>a.st==='inscrito'&&!a.fac);
+  const l=(S.af==='fac'?fp:S.apps.filter(a=>a.st===S.af)).sort((x,y)=>x.d<y.d?1:-1),a=l.find(x=>x.id===S.sel)||l[0],c=a&&course(a.c);
+  return head('Inscripciones','Al confirmar la transferencia, la persona queda inscrita y se crea su cuenta.')+`<div class="tools">${seg('af',[['info',`Información (${n('info')})`],['pago',`Por validar (${n('pago')})`],['fac',`Por facturar (${fp.length})`],['inscrito',`Inscritos (${n('inscrito')})`],['rechazado',`Rechazados (${n('rechazado')})`]],S.af,'Estado de la solicitud')}</div>`+(a?`<div class="review"><section class="card flush">${l.map((x,i)=>`<button class="li" ${i?'':'style="border-top:0"'} data-a="pick" data-id="${x.id}" ${x===a?'aria-current="true"':''}>${av(x.name)}<span class="grow"><h3>${esc(x.name)}</h3><span class="mute cut" style="display:block">${esc(course(x.c).t)}</span></span></button>`).join('')}</section>
+  <section class="card stackv" id="detail"><div class="row sp" style="align-items:flex-start"><div><h2>${esc(a.name)}</h2><p class="mute">Solicitud del ${fecha(a.d)}</p></div>${stB(a)}</div>
+  <div class="kv"><span>Curso</span><b>${esc(c.t)}</b><span>Inversión</span><b class="num">${usd(c.price)}</b><span>Cupos libres</span><b class="num">${c.cupo-enr(c).length} de ${c.cupo}</b><span>Correo</span><b>${esc(a.mail)}</b><span>Teléfono</span><b class="num">${esc(a.tel)}</b>${a.fac?`<span>Factura</span><b class="num">${esc(a.fac)}</b>`:''}</div>
+  ${a.st==='info'?`<p>Envíale el horario, la inversión y los datos de la transferencia.</p><div><button class="btn" data-a="copyInfo" data-id="${a.id}">${ic('copy')}Copiar mensaje con la información</button></div>`:`<div class="pv" style="min-height:0"><div class="sheet" style="max-width:360px"><strong>Comprobante de transferencia</strong><div class="kv"><span>Archivo</span><b>${esc(a.file)}</b><span>Referencia</span><b class="num">${esc(a.ref||'Sin referencia')}</b><span>Monto</span><b class="num">${a.st==='pago'&&a.own?'Por revisar':usd(a.amt)}</b></div></div></div>`}
+  ${a.st==='pago'?`${a.amt!==c.price?`<p class="say"><b>El monto no coincide.</b> El curso cuesta ${usd(c.price)} y el comprobante dice ${usd(a.amt)}.</p>`:''}<label class="field"><span>Motivo, si lo rechazas</span><textarea id="rc" placeholder="Por ejemplo: falta completar $10.00"></textarea></label><p id="rerr" class="red" role="alert" hidden>Escribe el motivo antes de rechazar.</p><div class="row wrap"><button class="btn" data-a="confirm" data-id="${a.id}">Confirmar pago e inscribir</button><button class="btn d" data-a="reject" data-id="${a.id}">Rechazar</button></div>`:''}
+  ${a.st==='inscrito'&&!a.fac?`<form id="fFac" data-id="${a.id}" class="row wrap" style="align-items:flex-end"><label class="field grow" style="min-width:200px"><span>Número de factura electrónica</span><input id="fn" required maxlength="50"></label><button class="btn">Marcar facturada</button></form><p class="mute">La factura se emite en tu sistema actual. Aquí solo queda el control.</p>`:''}
+  ${a.st==='rechazado'?`<div class="say">${esc(a.note)}</div><div><button class="btn g" data-a="reopen" data-id="${a.id}">Volver a revisar</button></div>`:''}</section></div>`:'<div class="card" style="text-align:center;padding:48px 20px"><h2>No hay solicitudes en este estado</h2></div>');
+}
+function courseCards(){
+  const q=norm(S.cq);
+  return mine().filter(c=>(S.cf==='Todos'||c.st===S.cf||S.role==='participante')&&norm(c.t+c.cat+user(c.ex).name).includes(q)).map(c=>{const p=S.role==='participante',g=got(c,me()),n=enr(c).length;
+    return `<a class="card course" href="#curso-${c.id}"><div class="row sp"><span class="badge f">${esc(c.cat)}</span>${c.st==='Borrador'?'<span class="badge o">Borrador</span>':`<span class="badge o">${hrs(total(c))}</span>`}</div><div><h2>${esc(c.t)}</h2><p class="mute">${esc(user(c.ex).name)}</p></div><footer>${p?`<div class="row sp"><span class="mute">Horas acreditadas</span><span class="num">${+g.toFixed(2)} de ${hrs(total(c))}</span></div>${bar(g/total(c)*100)}`:`<div class="row sp"><span class="mute">${next(c)?'Próxima: '+fecha(next(c)):'Finalizado'}</span><span class="num">${n} de ${c.cupo}</span></div>${bar(n/c.cupo*100)}`}</footer></a>`}).join('')||'<p class="mute">Ningún curso coincide con la búsqueda.</p>';
+}
+function vCursos(){
+  const a=S.role==='admin',p=S.role==='participante';
+  return head(a||S.role==='encargado'?'Cursos':'Mis cursos',{admin:'Crea cursos, programa sesiones y controla los cupos.',encargado:'Sube el material y las grabaciones de cualquier curso.',expositor:'Sube tu material y consulta la asistencia.',participante:'Material, grabaciones y horas de tus cursos.'}[S.role],a?`<button class="btn" data-a="newCourse">${ic('plus')}Nuevo curso</button>`:'')+`<div class="tools"><label class="search">${ic('search')}<input id="cq" type="search" placeholder="Buscar curso o expositor" aria-label="Buscar curso" value="${esc(S.cq)}"></label>${p?'':seg('cf',[['Todos','Todos'],['Publicado','Publicados'],['Borrador','Borradores']],S.cf,'Estado del curso')}</div><div class="grid" id="cards">${courseCards()}</div>`;
+}
+function vCurso(c){
+  const a=S.role==='admin',p=S.role==='participante',edit=!p,at=a||S.role==='expositor',tab=at?(!a&&S.tab==='inscritos'?'sesiones':S.tab):'sesiones',en=enr(c);let b;
+  if(tab==='sesiones')b=`<div class="stackv">${c.ses.map((s,i)=>{const l=S.mats.filter(m=>m.s===s.id&&m.c===c.id);
+    return `<section class="card flush"><header><div><h2>${i+1}. ${esc(s.t)}</h2><span class="mute num">${fecha(s.d)}, ${s.a} a ${s.b}, ${hrs(mins(s)/60)}</span></div>${edit?`<div class="row wrap"><button class="btn g" data-a="upload" data-c="${c.id}" data-id="${s.id}">${ic('up')}Material</button>${s.rec?'':`<button class="btn g" data-a="record" data-c="${c.id}" data-id="${s.id}">${ic('mp4')}Grabación</button>`}</div>`:s.rep?`<span class="badge ${cred(c,s,me())?'s':'o'}">${cred(c,s,me())?hrs(cred(c,s,me()))+' acreditadas':'Sin horas acreditadas'}</span>`:''}</header>
+    ${s.rec?`<div class="li"><span class="ft">${ic('mp4')}</span><span class="grow"><h3>Grabación de la sesión</h3><span class="mute">${esc(s.rec.f)}${s.rec.gb?`, ${s.rec.gb.toFixed(1)} GB`:''}</span></span>${edit?`<button class="btn d" data-a="delRec" data-c="${c.id}" data-id="${s.id}" aria-label="Quitar grabación">Quitar</button>`:`<button class="btn o" data-a="soon">Ver</button>`}</div>`:''}
+    ${l.map(m=>`<div class="li"><span class="ft">${ic(ext(m.f))}</span><span class="grow"><h3>${esc(m.t)}</h3><span class="mute">${esc(m.f)}, ${size(m.mb)}${p?'':`. Subido por ${esc(user(m.by).name)}`}</span></span>${edit?`<button class="btn d" data-a="delMat" data-id="${m.id}" aria-label="Quitar ${esc(m.t)}">Quitar</button>`:'<button class="btn o" data-a="soon">Descargar</button>'}</div>`).join('')}${!l.length&&!s.rec?'<p class="empty">Todavía no hay material en esta sesión.</p>':''}</section>`}).join('')}${a?`<div><button class="btn o" data-a="newSes" data-id="${c.id}">${ic('plus')}Agregar sesión</button></div>`:''}</div>`;
+  else if(tab==='asistencia')b=`<div class="stackv">${a?`<section class="card row wrap" style="gap:16px;align-items:flex-end"><label class="field" style="width:190px"><span>Asistencia mínima por sesión</span><select id="cmin" data-a="cmin" data-id="${c.id}">${opt([50,60,70,75,80,90,100].map(x=>[x,x+'%']),c.min)}</select></label><label class="field" style="width:250px"><span>Horas que se acreditan</span><select id="cmode" data-a="cmode" data-id="${c.id}">${opt([['completa','La sesión completa'],['prop','Solo el tiempo conectado']],c.mode)}</select></label><p class="mute grow" style="min-width:200px">Quien no llega al mínimo no acredita esa sesión.</p></section>`:''}
+    <section class="card flush"><div class="scroll"><table class="att"><thead><tr><th>Participante</th>${c.ses.map((s,i)=>`<th><div class="num">Sesión ${i+1}<br><span class="mute">${+s.d.slice(8)} ${MES[+s.d.slice(5,7)-1]}, ${mins(s)} min</span></div>${a&&s.d<=hoy()?`<button class="btn ${s.rep?'g':''} xs" data-a="import" data-c="${c.id}" data-id="${s.id}">${s.rep?'Reimportar':'Importar'}</button>`:''}</th>`).join('')}<th>Acredita</th></tr></thead><tbody>${en.map(u=>`<tr><td><div class="cut" style="max-width:190px;font-weight:500">${esc(user(u).name)}</div></td>${c.ses.map(s=>{const m=s.att[u]||0,k=cred(c,s,u);return `<td>${s.rep?a?`<button class="cell ${k?'':'no'} num" data-a="cell" data-c="${c.id}" data-s="${s.id}" data-id="${u}" aria-label="${m} minutos, corregir">${m} min</button>`:`<span class="cell ${k?'':'no'} num">${m} min</span>`:'<span class="mute">Pendiente</span>'}</td>`}).join('')}<td class="num"><b>${hrs(got(c,u))}</b></td></tr>`).join('')||`<tr><td colspan="${c.ses.length+2}" class="mute">Todavía no hay inscritos.</td></tr>`}</tbody></table></div></section><p class="mute">Los minutos tachados no llegan al ${c.min}% de la sesión.${a?' Haz clic en un valor para corregirlo a mano.':''}</p></div>`;
+  else b=`<section class="card flush"><header><h2>${en.length} de ${c.cupo} cupos ocupados</h2><a class="btn g" href="#inscripciones">Ver solicitudes</a></header>${en.map(u=>`<div class="li">${av(user(u).name)}<span class="grow"><h3>${esc(user(u).name)}</h3><span class="mute">${esc(user(u).mail)}</span></span><span class="num">${hrs(got(c,u))}</span></div>`).join('')||'<p class="empty">Todavía no hay inscritos.</p>'}</section>`;
+  return `<div class="head"><div><div class="row" style="margin-bottom:8px"><span class="badge f">${esc(c.cat)}</span>${p?'':`<span class="badge ${c.st==='Publicado'?'s':'o'}">${c.st}</span>`}</div><h1>${esc(c.t)}</h1><p>${esc(user(c.ex).name)}. ${hrs(total(c))} acreditables en ${c.ses.length} ${c.ses.length===1?'sesión':'sesiones'}.</p></div>${a?`<button class="btn ${c.st==='Publicado'?'o':''}" data-a="publish" data-id="${c.id}">${c.st==='Publicado'?'Pasar a borrador':'Publicar curso'}</button>`:''}</div>${at?`<div class="tools">${seg('tab',[['sesiones','Sesiones y material'],['asistencia','Asistencia'],...(a?[['inscritos','Inscritos']]:[])],tab,'Sección del curso')}</div>`:''}${b}`;
+}
+const years=()=>[...new Set(S.courses.flatMap(c=>c.ses.map(s=>s.d.slice(0,4))))].sort();
+function hoursData(){
+  const cs=S.courses.filter(c=>c.ses.some(s=>s.rep&&s.d.startsWith(S.yr)));
+  return{cs,rows:S.users.filter(u=>cs.some(c=>enr(c).includes(u.id))).map(u=>{const h=cs.map(c=>enr(c).includes(u.id)?got(c,u.id,S.yr):null);return{u,h,t:h.reduce((a,b)=>a+(b||0),0)}}).sort((a,b)=>a.u.name.localeCompare(b.u.name))};
+}
+function vHoras(){
+  if(S.role==='participante')return vMisHoras();
+  const{cs,rows}=hoursData();
+  return head('Horas acreditables','Resumen por persona, calculado con la asistencia importada de cada sesión.',rows.length?`<button class="btn" data-a="copyHours">${ic('copy')}Copiar para Excel</button>`:'')+`<div class="tools">${seg('yr',years().map(y=>[y,y]),S.yr,'Año')}</div>${rows.length?`<section class="card flush"><div class="scroll"><table class="att"><thead><tr><th>Participante</th>${cs.map(c=>`<th style="min-width:150px">${esc(c.t)}<br><span class="mute num">${hrs(total(c))}</span></th>`).join('')}<th>Total ${S.yr}</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b style="font-weight:500">${esc(r.u.name)}</b><br><span class="mute">${esc(r.u.mail)}</span></td>${r.h.map(h=>`<td class="num">${h===null?'<span class="mute">No inscrito</span>':hrs(h)}</td>`).join('')}<td class="num"><b>${hrs(r.t)}</b></td></tr>`).join('')}</tbody></table></div></section>`:`<div class="card" style="text-align:center;padding:48px 20px"><h2>Sin asistencia registrada en ${S.yr}</h2><p class="mute">Importa el reporte de Meet de una sesión para ver las horas.</p></div>`}`;
+}
+function vMisHoras(){
+  const l=mine(),t=l.reduce((a,c)=>a+got(c,me(),S.yr),0);
+  return head('Mis horas')+`<div class="tools">${seg('yr',years().map(y=>[y,y]),S.yr,'Año')}</div><dl class="stats" style="grid-template-columns:1fr"><div><dt>Horas acreditadas en ${S.yr}</dt><dd><div class="v num">${hrs(t)}</div></dd></div></dl><section class="card flush"><header><h2>Por curso</h2></header>${l.map(c=>{const k=S.certs.find(x=>x.c===c.id&&x.u===me());return `<div class="li act"><span class="grow"><h3>${esc(c.t)}</h3><span class="mute num">${+got(c,me()).toFixed(2)} de ${hrs(total(c))}</span></span>${k?`<button class="btn o" data-a="seeCert" data-id="${k.code}">Ver certificado</button>`:`<span class="mute">${closed(c)?'Certificado sin emitir':'Curso en marcha'}</span>`}</div>`}).join('')}</section>`;
+}
+const certHTML=k=>`<div class="cert"><span class="brand"><i>${ic('book')}</i>ITF</span><div><p class="mute">Certifica que</p><strong>${esc(k.name)}</strong><p class="mute">participó en</p><b>${esc(k.t)}</b><p>${hrs(k.h)} acreditables, ${k.per}</p></div><div class="row sp" style="align-items:flex-end"><span><b>${esc(k.ex)}</b><br><span class="mute">Expositor</span></span><span class="num" style="text-align:right">${esc(k.code)}<br><span class="mute">Código de verificación</span></span></div></div>`;
+const cert=(c,u,code)=>{const d=c.ses.map(s=>s.d).sort();return{code,c:c.id,u,name:user(u).name,t:c.t,h:got(c,u),ex:user(c.ex).name,per:d[0]===d.at(-1)?fecha(d[0]):`${fecha(d[0])} al ${fecha(d.at(-1))}`,d:hoy()}};
+function vCertificados(){
+  const c=course(S.cc)||S.courses[0],en=enr(c),ok=en.filter(u=>got(c,u)>0),has=u=>S.certs.find(k=>k.c===c.id&&k.u===u),falta=ok.filter(u=>!has(u)),ej=ok[0];
+  return head('Certificados','Propuesta: el sistema llena el certificado con las horas de asistencia y le asigna un código que cualquiera puede verificar.')+`<div class="tools"><label class="field" style="width:min(360px,100%)"><span>Curso</span><select id="cc" data-a="cc" style="background-color:#fff;border-color:var(--line)">${opt(S.courses.filter(x=>x.st==='Publicado').map(x=>[x.id,x.t]),c.id)}</select></label></div>
+  <div class="two"><section class="card stackv"><div class="row sp"><h2>Vista previa</h2><span class="badge o">Diseño por definir</span></div><div class="pv" style="padding:16px;min-height:0">${ej?certHTML(has(ej)||cert(c,ej,'ITF-'+S.yr+'-0000')):'<p class="mute" style="padding:48px 0">Aparecerá cuando haya asistencia registrada.</p>'}</div></section>
+  <section class="card flush"><header><h2>Participantes</h2>${closed(c)&&falta.length?`<button class="btn" data-a="emit" data-id="${c.id}">Emitir ${falta.length}</button>`:''}</header>${closed(c)?'':'<p class="empty" style="padding:20px">Podrás emitirlos cuando todas las sesiones tengan su asistencia.</p>'}${en.map(u=>`<div class="li"><span class="grow"><h3>${esc(user(u).name)}</h3><span class="mute num">${hrs(got(c,u))} ${has(u)?`, ${has(u).code}`:''}</span></span>${has(u)?`<button class="btn o" data-a="seeCert" data-id="${has(u).code}">Ver</button>`:closed(c)&&!got(c,u)?'<span class="badge o">Sin horas</span>':''}</div>`).join('')||'<p class="empty">Todavía no hay inscritos.</p>'}</section></div>`;
+}
+function userRows(){
+  const q=norm(S.uq);
+  return S.users.filter(u=>(S.uf==='todos'||u.role===S.uf)&&norm(u.name+u.mail).includes(q)).map(u=>{const self=u.id===1,busy=S.courses.some(c=>c.ex===u.id||enr(c).includes(u.id)),n=S.courses.filter(c=>u.role==='expositor'?c.ex===u.id:enr(c).includes(u.id)).length;
+    return `<tr><td><div class="row" style="gap:12px">${av(u.name)}<div><h3>${esc(u.name)}</h3><span class="mute">${esc(u.mail)}</span></div></div></td><td><select id="r${u.id}" data-a="role" data-id="${u.id}" aria-label="Rol de ${esc(u.name)}" ${self||busy?'disabled title="No se puede cambiar: tiene cursos o es tu cuenta"':''}>${opt(Object.entries(ROLE),u.role)}</select></td><td class="nc num">${n===1?'1 curso':n+' cursos'}</td><td><span class="badge ${u.on?'f':'o'}">${u.inv?'Invitado':u.on?'Activo':'Suspendido'}</span></td><td>${self?'<span class="mute">Tu cuenta</span>':u.on?`<button class="btn d" data-a="suspend" data-id="${u.id}" aria-label="Suspender a ${esc(u.name)}">Suspender</button>`:`<button class="btn g" data-a="restore" data-id="${u.id}">Reactivar</button>`}</td></tr>`}).join('')||'<tr><td colspan="5" class="mute">Ningún usuario coincide con la búsqueda.</td></tr>';
+}
+const vUsuarios=()=>head('Usuarios','Los participantes se crean solos al confirmar su pago. Aquí invitas al equipo y a los expositores.',`<button class="btn" data-a="invite">${ic('plus')}Invitar usuario</button>`)+`<div class="tools"><label class="search">${ic('search')}<input id="uq" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar usuario" value="${esc(S.uq)}"></label>${seg('uf',[['todos','Todos'],['admin','Administradores'],['encargado','Encargados'],['expositor','Expositores'],['participante','Participantes']],S.uf,'Rol')}</div><section class="card flush utab"><table id="urows"><thead><tr>${['Usuario','Rol','Cursos','Estado',''].map(x=>`<th style="border-top:0">${x}</th>`).join('')}</tr></thead><tbody id="ub">${userRows()}</tbody></table></section>`;
+function vLogin(){
+  $('#login').innerHTML=`<div><div class="brand" style="justify-content:center;padding:0"><i>${ic('book')}</i>Cursos ITF</div><form class="card" id="fLogin" style="padding:24px"><div><h1 style="font-size:24px">Iniciar sesión</h1><p class="mute">Elige una cuenta de la demo para entrar.</p></div><label class="field"><span>Correo</span><select id="lr">${Object.entries(DEMO).map(([r,id])=>`<option value="${r}">${esc(user(id).mail)} (${VER[r].toLowerCase()})</option>`).join('')}</select></label><label class="field"><span>Contraseña</span><input id="lp" value="••••••••••" readonly></label><button class="btn">Entrar</button><button type="button" class="btn g" data-a="as" data-id="publico">Ver cursos disponibles</button></form></div>`;
+}
+
+/* ---------- pintado y rutas ---------- */
+const V={inicio:vInicio,verificar:vVerificar,resumen:vResumen,inscripciones:vInscripciones,cursos:vCursos,horas:vHoras,certificados:vCertificados,usuarios:vUsuarios};
+const NAV={publico:[['inicio','Cursos disponibles','book'],['verificar','Verificar certificado','award']],
+  admin:[['resumen','Resumen','home'],['inscripciones','Inscripciones','inbox'],['cursos','Cursos','book'],['horas','Horas acreditables','clock'],['certificados','Certificados','award'],['usuarios','Usuarios','users']],
+  encargado:[['cursos','Cursos','book']],expositor:[['cursos','Mis cursos','book']],participante:[['cursos','Mis cursos','book'],['horas','Mis horas','clock']]};
+let last='';
+function route(){
+  const h=location.hash.slice(1),m=h.match(/^(curso|info)-(\d+)$/),pub=S.role==='publico';
+  if(m&&(m[1]==='info')===pub&&mine().some(c=>c.id===+m[2]))return h;
+  return NAV[S.role].some(n=>n[0]===h)?h:NAV[S.role][0][0];
+}
+const go=h=>{if(location.hash==='#'+h)paint();else location.hash=h};
+function paint(){
+  $('#app').hidden=!S.in;$('#login').hidden=S.in;if(!S.in)return vLogin();
+  const r=route(),m=r.match(/-(\d+)$/),c=m&&course(+m[1]),top=c?(S.role==='publico'?'inicio':'cursos'):r,pub=S.role==='publico',u=pub?null:user(me());
+  const f=document.activeElement,d=f?.dataset||{},key=f?.id?'#'+f.id:d.a?`[data-a="${d.a}"]`+(d.id?`[data-id="${CSS.escape(d.id)}"]`:'')+(d.s?`[data-s="${d.s}"]`:''):null;
+  const cnt=S.apps.filter(a=>a.st==='pago').length,sx=$('.scroll')?.scrollLeft;
+  $('#nav').innerHTML=NAV[S.role].map(([k,t,i])=>`<a href="#${k}" ${k===top?'aria-current="page"':''}>${ic(i)}${t}${k==='inscripciones'&&cnt?`<b class="badge s num">${cnt}</b>`:''}</a>`).join('');
+  $('#me').innerHTML=pub?'<button class="btn" data-a="logout">Iniciar sesión</button>':`${av(u.name)}<div class="grow"><h3 class="cut">${esc(u.name)}</h3><span class="mute">${ROLE[S.role]}</span></div><button class="btn sq" style="background:transparent;color:var(--ink)" data-a="logout" aria-label="Cerrar sesión" title="Cerrar sesión">${ic('out')}</button>`;
+  $('#roles').innerHTML=Object.entries(VER).map(([k,t])=>`<button data-a="as" data-id="${k}" aria-pressed="${k===S.role}">${t}</button>`).join('');
+  const lab=NAV[S.role].find(n=>n[0]===top)[1];
+  $('#crumb').innerHTML=c?`<a href="#${top}">${lab}</a>${ic('right')}<span>${esc(c.t)}</span>`:`<span>${lab}</span>`;
+  $('#view').innerHTML=c?(pub?vInfo(c):vCurso(c)):V[r]();
+  const now=S.role+r;if(now!==last){scrollTo(0,0);if(!r.startsWith('info'))S.sent=null}else{if(sx&&$('.scroll'))$('.scroll').scrollLeft=sx;if(key)try{$(key)?.focus({preventScroll:true})}catch{}}
+  last=now;
+}
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4000)};
+const dlg=$('#dlg');
+const foot=(t,cls='')=>`<div class="row" style="justify-content:flex-end"><button type="button" class="btn g" data-a="close">Cancelar</button><button class="btn" ${cls}>${t}</button></div>`;
+const RED='style="background:var(--canvas);color:var(--ember)"';
+const open_=(id,title,body,data='')=>{dlg.innerHTML=`<form id="${id}" ${data}><h2 id="dlgt">${title}</h2>${body}</form>`;if(!dlg.open)dlg.showModal()};
+function drop(acc,txt){pickF=null;return `<div class="drop" id="drop">${ic('up')}<span id="upn" style="font-weight:500;overflow-wrap:anywhere">Arrastra un archivo o haz clic para elegirlo</span><span class="mute">${txt}</span><input type="file" id="upf" aria-label="Archivo" accept="${acc}"></div><div><button type="button" class="btn o" data-a="sample">Usar archivo de ejemplo</button></div>`}
+const setFile=f=>{pickF=f;$('#upn').textContent=f.name+(f.size?`, ${size(f.size/1e6)}`:'');const e=$('#uperr');if(e)e.hidden=true};
+const err=t=>{const e=$('#uperr');e.textContent=t;e.hidden=false;return false};
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{open_('fCopy','Copia el texto',`<textarea id="ct" readonly style="min-height:200px">${esc(t)}</textarea><button type="button" class="btn" data-a="close">Cerrar</button>`);$('#ct').select()}}
+
+/* ---------- reporte de Meet ---------- */
+function parseCSV(t){
+  t=t.replace(/^\ufeff/,'');const h=t.split('\n')[0],sep=['\t',';',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0],R=[];let r=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===sep){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else if(x!=='\r')c+=x}
+  if(c||r.length){r.push(c);R.push(r)}return R.filter(r=>r.some(x=>x.trim()));
+}
+function dur(x){
+  x=norm(x);let m;if(m=x.match(/^(\d+):(\d+)(?::(\d+))?$/))return m[3]!==undefined?m[1]*60+ +m[2]:m[1]*60+ +m[2];
+  const h=x.match(/([\d.]+)\s*h/),n=x.match(/([\d.]+)\s*m/);if(h||n)return Math.round((h?h[1]*60:0)+(n?+n[1]:0));
+  if(/s/.test(x))return 0;return /^[\d.]+$/.test(x)?Math.round(+x):NaN;
+}
+function readMeet(text,c,s){
+  const R=parseCSV(text),hd=(R[0]||[]).map(norm),ix=re=>hd.findIndex(x=>re.test(x));
+  const iF=ix(/^(first name|nombre|name|participant)/),iL=ix(/^(last name|surname|apellido)/),iM=ix(/mail|correo/),iD=ix(/^dura/);
+  if(iD<0||(iF<0&&iM<0))return{e:'No reconocí las columnas. El reporte debe tener nombre o correo, y duración.'};
+  const by={};for(const r of R.slice(1)){const name=[r[iF],r[iL]].filter(Boolean).join(' ').trim(),mail=norm(r[iM]||''),m=dur(r[iD]||'');if(isNaN(m))return{e:`No entendí la duración "${r[iD]}" de ${name||mail}.`};const k=mail||norm(name);by[k]??={name:name||mail,mail,m:0};by[k].m+=m}
+  const us=[c.ex,...enr(c)].map(user),rows=Object.values(by).map(x=>{const u=us.find(u=>u.mail===x.mail)||us.find(u=>norm(u.name)===norm(x.name));return{...x,m:Math.min(x.m,mins(s)),u:u?.id||0}});
+  return rows.length?{rows}:{e:'El reporte no tiene participantes.'};
+}
+function sampleMeet(c,s){
+  const d=mins(s),fm=m=>m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`,out=[['Nombre','Apellido','Correo electrónico','Duración','Hora de ingreso','Hora de salida']];
+  const add=(n,mail,m)=>{const[a,...b]=n.split(' ');out.push([a,b.join(' '),mail,fm(m),s.a,s.b])};
+  add(user(c.ex).name,user(c.ex).mail,d);enr(c).forEach((u,i)=>{const x=user(u),m=Math.round(d*(.84+(u%8)*.02));if(i===3){add(x.name,x.mail,Math.round(d*.4));add(x.name,x.mail,Math.round(d*.5))}else if(i===4)add('iPhone de '+x.name.split(' ')[0],'',m);else if(i===6)add(x.name,x.mail,Math.round(d*.55));else if(i!==7)add(x.name,x.mail,m)});
+  return out.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');
+}
+function dImport(){
+  const{c,s,rows}=imp,inn=enr(c),bad=rows.filter(r=>!r.u),ok=rows.filter(r=>inn.includes(r.u)),seen=new Set(ok.map(r=>r.u)),miss=inn.filter(u=>!seen.has(u));
+  open_('fImp','Revisar antes de guardar',`<div class="kv"><span>Reconocidos</span><b class="num">${ok.length} de ${inn.length} inscritos</b><span>Sin conexión registrada</span><b class="num">${miss.length}</b><span>Sin identificar</span><b class="num">${bad.length}</b></div>${bad.length?`<div class="stackv"><p>Meet no dio datos suficientes de ${bad.length===1?'esta conexión':'estas conexiones'}. Indica a quién corresponde.</p>${bad.map(r=>`<label class="field"><span>${esc(r.name)}, ${r.m} min</span><select data-imp="${rows.indexOf(r)}" id="im${rows.indexOf(r)}"><option value="0">Ignorar</option>${opt(miss.map(u=>[u,user(u).name]))}</select></label>`).join('')}</div>`:''}<p class="mute">Si alguien se desconectó y volvió, sus tiempos ya están sumados.</p>${foot('Guardar asistencia')}`);
+}
+
+/* ---------- acciones ---------- */
+const sesOf=e=>{const c=course(+e.dataset.c);return[c,c.ses.find(s=>s.id===+e.dataset.id)]};
+const A={
+  seg(e){S[e.dataset.k]=e.dataset.id;paint()},
+  as(e){S.role=e.dataset.id;S.in=true;S.tab='sesiones';S.cf='Todos';S.cq='';S.yr='2026';const h=location.hash.slice(1);route()===h?paint():go(NAV[S.role][0][0])},
+  logout(){S.in=false;paint()},close(){dlg.close()},soon(){toast('En la demo no hay archivos reales para abrir')},again(){S.sent=null;paint()},
+  pick(e){S.sel=+e.dataset.id;paint();if(innerWidth<=700)$('#detail').scrollIntoView({block:'start'})},
+  openApp(e){S.sel=+e.dataset.id;S.af='pago';go('inscripciones')},
+  confirm(e){const a=app_(+e.dataset.id),c=course(a.c);let u=S.users.find(x=>x.mail===a.mail);if(u&&enr(c).includes(u.id))return toast('Esta persona ya está inscrita en el curso');if(enr(c).length>=c.cupo)return toast('El curso no tiene cupos libres');const nw=!u;if(!u){u={id:S.nid++,name:a.name,mail:a.mail,role:'participante',on:true,inv:true};S.users.push(u)}a.uid=u.id;a.st='inscrito';a.own=false;paint();toast(nw?`Inscripción confirmada y cuenta creada para ${a.name}`:`Inscripción confirmada: ${a.name}`)},
+  reject(e){const n=$('#rc').value.trim();if(!n){$('#rerr').hidden=false;$('#rc').focus();return}const a=app_(+e.dataset.id);a.st='rechazado';a.note=n;paint();toast('Comprobante rechazado')},
+  reopen(e){app_(+e.dataset.id).st='pago';paint()},
+  copyInfo(e){const a=app_(+e.dataset.id),c=course(a.c);copy(`Hola, ${a.name.split(' ')[0]}. Te comparto la información del curso ${c.t}.\n\nExpositor: ${user(c.ex).name}\nHoras acreditables: ${+total(c).toFixed(2)}\nInversión: ${usd(c.price)}\n\nHorario:\n${c.ses.map(s=>`- ${fecha(s.d)}, ${s.a} a ${s.b}: ${s.t}`).join('\n')}\n\nPara inscribirte, haz la transferencia y sube el comprobante en el formulario del curso.`,'Mensaje copiado')},
+  upload(e){const[c,s]=sesOf(e);open_('fUp','Subir material',`<p class="mute">${esc(c.t)}, ${esc(s.t)}. Los inscritos lo verán de inmediato.</p><label class="field"><span>Título</span><input id="upt" required maxlength="90"></label>${drop('.pdf,.ppt,.pptx,.xls,.xlsx,.csv,image/*','PDF, PPTX, XLSX o imagen')}<p id="uperr" class="red" role="alert" hidden></p>${foot('Subir')}`,`data-c="${c.id}" data-id="${s.id}"`)},
+  record(e){const[c,s]=sesOf(e);open_('fRec','Agregar grabación',`<p class="mute">${esc(c.t)}, ${esc(s.t)}</p><label class="field"><span>Origen</span><select id="rk"><option value="url">Enlace de Google Drive</option><option value="file">Subir el archivo</option></select></label><label class="field" id="rub"><span>Enlace</span><input id="ru" type="url" placeholder="https://drive.google.com/..."></label><div id="rfb" class="stackv" hidden>${drop('video/*','MP4 de hasta 10 GB')}<p class="mute">En el sistema real se sube por partes y continúa si se corta la conexión.</p></div><p id="uperr" class="red" role="alert" hidden></p>${foot('Guardar')}`,`data-c="${c.id}" data-id="${s.id}"`)},
+  sample(){const f=$('#fRec')?{name:'grabacion-sesion.mp4',size:4.2e9}:$('#fApply')?{name:'comprobante-ejemplo.jpg',size:4e5}:{name:'material-ejemplo.pdf',size:1.4e6};setFile(f);const t=$('#upt');if(t&&!t.value)t.value='Material de ejemplo'},
+  delRec(e){const[c,s]=sesOf(e);open_('fDel','¿Quitar la grabación?',`<p>Los participantes de ${esc(c.t)} dejarán de verla.</p>${foot('Quitar',RED)}`,`data-c="${c.id}" data-id="${s.id}"`)},
+  delMat(e){const m=S.mats.find(x=>x.id===+e.dataset.id);open_('fDel','¿Quitar el material?',`<p>Los participantes dejarán de ver «${esc(m.t)}».</p>${foot('Quitar',RED)}`,`data-mat="${m.id}"`)},
+  import(e){const[c,s]=sesOf(e);imp={c,s};open_('fMeet','Importar asistencia de Meet',`<p class="mute">${esc(c.t)}, ${esc(s.t)}, ${fecha(s.d)}</p>${drop('.csv,.tsv,.txt','El reporte de Meet, descargado como CSV')}<p id="uperr" class="red" role="alert" hidden></p>${foot('Continuar')}`);$('#fMeet [data-a=sample]').dataset.a='sampleMeet'},
+  sampleMeet(){const t=sampleMeet(imp.c,imp.s);setFile({name:'reporte-meet-ejemplo.csv',size:t.length,text:async()=>t})},
+  cell(e){const c=course(+e.dataset.c),s=c.ses.find(x=>x.id===+e.dataset.s),u=+e.dataset.id;open_('fCell','Corregir asistencia',`<p class="mute">${esc(user(u).name)}, ${esc(s.t)}</p><label class="field"><span>Minutos conectados, de ${mins(s)}</span><input id="cm" type="number" min="0" max="${mins(s)}" required value="${s.att[u]||0}"></label>${foot('Guardar')}`,`data-c="${c.id}" data-s="${s.id}" data-id="${u}"`)},
+  copyHours(){const{cs,rows}=hoursData(),x=v=>/^[=+\-@]/.test(v)?"'"+v:String(v).replace(/[\t\n]/g,' ');copy([['Participante','Correo',...cs.map(c=>c.t),'Total '+S.yr],...rows.map(r=>[r.u.name,r.u.mail,...r.h.map(h=>h??''),r.t])].map(r=>r.map(x).join('\t')).join('\n'),'Resumen copiado: pégalo en Excel')},
+  emit(e){const c=course(+e.dataset.id),y=hoy().slice(0,4);let n=0;for(const u of enr(c))if(got(c,u)>0&&!S.certs.some(k=>k.c===c.id&&k.u===u)){S.certs.push(cert(c,u,`ITF-${y}-${String(S.certs.length+1).padStart(4,'0')}`));n++}paint();toast(`${n} certificados emitidos`)},
+  seeCert(e){const k=S.certs.find(x=>x.code===e.dataset.id);dlg.innerHTML=`<div class="stackv"><h2 id="dlgt">Certificado</h2>${certHTML(k)}<div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cerrar</button></div></div>`;dlg.showModal()},
+  newCourse(){const n=new Date();n.setDate(n.getDate()+21);open_('fCourse','Nuevo curso',`<label class="field"><span>Nombre</span><input id="nt" required maxlength="80"></label><div class="pair"><label class="field"><span>Categoría</span><select id="nc">${opt([...new Set(S.courses.map(c=>c.cat))].map(x=>[x,x]))}</select></label><label class="field"><span>Expositor</span><select id="ne">${opt(S.users.filter(u=>u.role==='expositor'&&u.on).map(u=>[u.id,u.name]))}</select></label><label class="field"><span>Inversión (USD)</span><input id="np" type="number" min="0" step="0.01" required value="75"></label><label class="field"><span>Cupo</span><input id="nq" type="number" min="1" max="500" required value="25"></label></div><h3>Primera sesión</h3>${sesF(iso(n))}${foot('Crear curso')}`)},
+  newSes(e){const c=course(+e.dataset.id),n=new Date();n.setDate(n.getDate()+7);open_('fSes','Agregar sesión',sesF(iso(n))+foot('Agregar'),`data-id="${c.id}"`)},
+  publish(e){const c=course(+e.dataset.id);c.st=c.st==='Publicado'?'Borrador':'Publicado';paint();toast(c.st==='Publicado'?'Curso publicado: ya aparece en la página pública':'El curso volvió a borrador')},
+  invite(){open_('fInvite','Invitar usuario',`<label class="field"><span>Nombre completo</span><input id="in" required maxlength="80"></label><label class="field"><span>Correo</span><input id="im" type="email" required></label><label class="field"><span>Rol</span><select id="ir">${opt(Object.entries(ROLE),'expositor')}</select></label>${foot('Crear invitación')}`)},
+  suspend(e){const u=user(+e.dataset.id);open_('fSuspend',`¿Suspender a ${esc(u.name)}?`,`<p>Se cerrará su sesión y no podrá entrar hasta que reactives la cuenta. Sus cursos y horas se conservan.</p>${foot('Suspender',RED)}`,`data-id="${u.id}"`)},
+  restore(e){const u=user(+e.dataset.id);u.on=true;paint();toast(`${u.name} puede volver a entrar`)}
+};
+const sesF=d=>`<label class="field"><span>Tema</span><input id="st" required maxlength="80"></label><label class="field"><span>Fecha</span><input id="sd" type="date" required value="${d}"></label><div class="pair"><label class="field"><span>Inicio</span><input id="sa" type="time" required value="18:00"></label><label class="field"><span>Fin</span><input id="sb" type="time" required value="20:00"></label></div>`;
+const sesV=()=>{const s={id:S.nid++,d:$('#sd').value,a:$('#sa').value,b:$('#sb').value,t:$('#st').value.trim(),rep:false,att:{},rec:null};if(mins(s)<=0){toast('La hora de fin debe ser posterior a la de inicio');return null}return s};
+const F={
+  fLogin(){S.role=$('#lr').value;S.in=true;go(NAV[S.role][0][0])},
+  fApply(f){const k=$('#ak').value;if(k==='pago'&&!pickF)return err('Adjunta el comprobante de la transferencia.');const c=course(+f.dataset.id),a={id:S.nid++,c:c.id,name:$('#an').value.trim(),mail:norm($('#ae').value),tel:$('#ap').value.trim(),st:k,d:hoy(),amt:c.price,ref:$('#ar').value.trim(),file:k==='pago'?pickF.name:'',fac:'',note:'',own:true};S.apps.push(a);S.sent=a.id},
+  fVer(){S.ver=$('#vc').value},
+  fFac(f){app_(+f.dataset.id).fac=$('#fn').value.trim();toast('Factura registrada')},
+  fUp(f){if(!pickF)return err('Elige un archivo para continuar.');S.mats.push({id:S.nid++,c:+f.dataset.c,s:+f.dataset.id,t:$('#upt').value.trim(),f:pickF.name,mb:pickF.size/1e6,by:me(),d:hoy()});toast('Material subido: los inscritos ya pueden verlo')},
+  fRec(f){const s=course(+f.dataset.c).ses.find(x=>x.id===+f.dataset.id);if($('#rk').value==='url'){const u=$('#ru').value.trim();if(!/^https:\/\//.test(u))return err('Pega un enlace que empiece con https://');s.rec={f:'Enlace de Google Drive',url:u}}else{if(!pickF)return err('Elige el video para continuar.');s.rec={f:pickF.name,gb:pickF.size/1e9}}toast('Grabación agregada')},
+  fDel(f){if(f.dataset.mat)S.mats=S.mats.filter(m=>m.id!==+f.dataset.mat);else course(+f.dataset.c).ses.find(x=>x.id===+f.dataset.id).rec=null},
+  fMeet(){if(!pickF)return err('Elige el reporte de Meet.');pickF.text().then(t=>{const r=readMeet(t,imp.c,imp.s);if(r.e)return err(r.e);imp.rows=r.rows;dImport()});return false},
+  fImp(){const{c,s,rows}=imp;$$('[data-imp]').forEach(x=>rows[+x.dataset.imp].u=+x.value);s.att={};for(const u of enr(c))s.att[u]=0;for(const r of rows)if(r.u in s.att)s.att[r.u]=Math.min(mins(s),s.att[r.u]+r.m);s.rep=true;S.tab='asistencia';toast('Asistencia guardada y horas calculadas');go('curso-'+c.id)},
+  fCell(f){const c=course(+f.dataset.c);c.ses.find(x=>x.id===+f.dataset.s).att[+f.dataset.id]=+$('#cm').value},
+  fCourse(){const s=sesV();if(!s)return false;const c={id:S.nid++,t:$('#nt').value.trim(),cat:$('#nc').value,ex:+$('#ne').value,price:+$('#np').value,cupo:+$('#nq').value,st:'Borrador',min:80,mode:'completa',ses:[s]};S.courses.push(c);S.tab='sesiones';toast('Curso creado como borrador');go('curso-'+c.id)},
+  fSes(f){const s=sesV();if(!s)return false;const c=course(+f.dataset.id);c.ses.push(s);c.ses.sort((a,b)=>a.d+a.a<b.d+b.a?-1:1)},
+  fInvite(){const m=norm($('#im').value);if(S.users.some(u=>u.mail===m)){$('#im').setCustomValidity('Ya existe un usuario con ese correo');$('#im').reportValidity();return false}S.users.push({id:S.nid++,name:$('#in').value.trim(),mail:m,role:$('#ir').value,on:true,inv:true});S.uf='todos';S.uq='';toast('Usuario agregado. En la demo no se envía ningún correo')},
+  fSuspend(f){const u=user(+f.dataset.id);u.on=false;u.inv=false;toast(u.name+' ya no puede entrar')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(!F[f.id])return;if([...f.querySelectorAll('input[required]')].some(i=>!i.value.trim()))return toast('Completa los campos vacíos');if(F[f.id](f)!==false){if(dlg.open)dlg.close();paint()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='cq'){S.cq=t.value;$('#cards').innerHTML=courseCards()}if(t.id==='uq'){S.uq=t.value;$('#ub').innerHTML=userRows()}if(t.id==='im')t.setCustomValidity('');if(t.id==='rc')$('#rerr').hidden=true});
+document.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;
+  if(t.id==='upf'&&t.files[0])setFile(t.files[0]);
+  if(t.id==='ak')$('#paybox').hidden=t.value==='info';
+  if(t.id==='rk'){$('#rub').hidden=t.value==='file';$('#rfb').hidden=t.value!=='file'}
+  if(a==='role'){const u=user(+t.dataset.id);u.role=t.value;paint();toast(`${u.name} ahora es ${ROLE[u.role].toLowerCase()}`)}
+  if(a==='cmin'){course(+t.dataset.id).min=+t.value;paint()}
+  if(a==='cmode'){course(+t.dataset.id).mode=t.value;paint()}
+  if(a==='cc'){S.cc=+t.value;paint()}
+});
+for(const ev of['dragover','dragleave','drop'])document.addEventListener(ev,e=>e.target.closest?.('#drop')?.classList.toggle('on',ev==='dragover'));
+addEventListener('hashchange',paint);
+$('#logo').innerHTML=ic('book');
+const hot=window.claude?.hot,start=d=>{if(d?.v===2)S=d;paint()};
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
